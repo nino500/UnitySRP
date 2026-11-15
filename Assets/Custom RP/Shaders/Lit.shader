@@ -13,11 +13,22 @@ Shader "Custom/Lit"
         [NoScaleOffset] _EmissionMap("Emission Map",2D) = "white"{}
         [HDR] _EmissionColor("Emission Color",Color) = (0.0, 0.0, 0.0, 0.0)
         
+        [NoScaleOffset] _MaskMap("Mask(MODS)",2D) = "white"{}
+        _DetailMap("Detail Map",2D) = "linearGrey"{}
+        _DetailAlbedo("Detail Albedo",Range(0,1)) = 0.5
+        _DetailSmoothness("Detail Smoothness",Range(0,1)) = 0.5
+        
+        [NoScaleOffset] _NormalMap("Normal Map",2D) = "bump"{}
+        _NormalScale("Normal Scale",Range(0,1)) = 0.5
+        [NoScaleOffset] _DetailNormalMap("Detail Normal Map",2D) = "bump"{}
+        _DetailNormalScale("Detail Normal Scale",Range(0,1)) = 0.5
+        
         
         
         [Header(PBR Properties)]
         _Metallic("Metallic ",Range(0,1)) = 0
         _Smoothness("Smoothness",Range(0,1)) = 0.5
+        _OcclusionStrength("Occlusion Strength",Range(0,1)) = 0.5
         
         [Space(20)]
         

@@ -36,5 +36,18 @@
 //坐标变换库，这些函数内部使用了上文的宏名称，依赖于上文的宏定义，而不关心数据来源
 #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/SpaceTransforms.hlsl"
 
+//解码NormalMap
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
+
+//输出NormalTS
+float3 DecodeNormal(float4 sample,float scale)
+{
+    #if defined(UNITY_NO_DXT5nm)
+    return normalize(UnpackNormalRGB(sample,scale));
+    #else
+    return normalize(UnpackNormalmapRGorAG(sample,scale));
+    #endif
+}
+
 
 #endif

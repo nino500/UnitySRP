@@ -13,6 +13,7 @@ a Unity simple SRP following the  Catlike Coding Custom SRP tutorials.
 - Multiple directional light
 - BRDF lighting model (metallic-flow)
 - Baked lighting support(lightmap,light probe,LPPV,reflection probe)
+- optional texture sampling switch
 
 ## shadow
 

@@ -3,6 +3,7 @@
 struct Surface
 {
     float3 normal;
+    float3 modelNormal;
     float3 viewDirection;
     float3 positionWS;
     float depth;
@@ -11,6 +12,7 @@ struct Surface
     float metallic;
     float smoothness;
     float fresnelStrength;
+    float occlustion;
     float alpha;
     
     

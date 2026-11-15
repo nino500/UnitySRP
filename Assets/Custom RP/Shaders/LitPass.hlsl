@@ -55,6 +55,7 @@ struct Attributes
     
     float2 uv: TEXCOORD0;
     float3 normalOS:NORMAL;
+    float4 tangentOS:TANGENT;
     
     GI_ATTRIBUTE_DATA
     UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -66,7 +67,10 @@ struct Varyings
     float4 positionCS: SV_POSITION;
     float3 positionWS:VAR_POSITION;
     float2 uv:VAR_TEXCOORD;
+    float2 detailUV :VAR_DETAIL_UV;
+    
     float3 normalWS:VAR_NORMAL;
+    float4 tangentWS:VAR_TANGENT;
     
     GI_VARYINGS_DATA
     UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -88,10 +92,14 @@ Varyings LitPassVertex(Attributes input){
     output.positionWS = positionWS;
     output.positionCS = positionCS;
     
-    float2 uv = TransformBaseUV(input.uv);
-    
     output.normalWS = TransformObjectToWorldNormal(input.normalOS);
-    output.uv = uv;
+    output.tangentWS = float4(TransformObjectToWorldDir(input.tangentOS.xyz),input.tangentOS.w);
+    
+    
+    
+    
+    output.uv = TransformBaseUV(input.uv);
+    output.detailUV = TransformDetailUV(input.uv);
     
     return output;
 }
@@ -118,11 +126,18 @@ half4 LitPassFragment(Varyings input):SV_TARGET{
     ClipLOD(unity_LODFade.x,input.positionCS.xy);
     
     
-    float4 base =  GetBaseColor(input.uv);
+    float4 base =  GetBaseColor(input.uv,input.detailUV);
     
     Surface surface;
     
-    surface.normal = normalize(input.normalWS);
+    float3 T = normalize(input.tangentWS.xyz);
+    float3 N = normalize(input.normalWS);
+    
+    
+    float3 surfaceNormal = NormalTangentToWorld(float4(T,input.tangentWS.w),normalize(GetNormalTS(input.uv,input.detailUV)),N);
+    surface.normal = normalize(surfaceNormal);
+    surface.modelNormal = normalize(input.normalWS);
+    
     surface.viewDirection = normalize(_WorldSpaceCameraPos - input.positionWS);
     surface.positionWS = input.positionWS;
     
@@ -133,8 +148,9 @@ half4 LitPassFragment(Varyings input):SV_TARGET{
     surface.color = base.rgb;
     surface.alpha = base.a;
     surface.metallic = GetMetallic(input.uv);
-    surface.smoothness = GetSmoothness(input.uv);
+    surface.smoothness = GetSmoothness(input.uv,input.detailUV);
     surface.fresnelStrength = GetFresnelStrength(input.uv);
+    surface.occlustion = GetOcclusion(input.uv);
     
     surface.dither = InterleavedGradientNoise(input.positionCS.xy,0);
     
