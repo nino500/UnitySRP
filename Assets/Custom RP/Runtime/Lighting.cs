@@ -27,8 +27,9 @@ public class Lighting
     static int otherLightColorsId = Shader.PropertyToID("_OtherLightColors");
     static int otherLightPositionsId = Shader.PropertyToID("_OtherLightPositions");
     static int otherLightCountId = Shader.PropertyToID("_OtherLightCount");
+    static int otherlightDirectionsId = Shader.PropertyToID("_OtherLightDirections");
+    static int otherLightSpotAnglesId = Shader.PropertyToID("_OtherLightSpotAngles");
 
-    
     
     private static Vector4[]
         dirLightDirections = new Vector4[maxDirLightCount],
@@ -37,7 +38,9 @@ public class Lighting
     
     private static Vector4[]
         otherLightColors = new Vector4[maxOtherLightCount],
-        otherLightPositions = new Vector4[maxOtherLightCount];
+        otherLightPositions = new Vector4[maxOtherLightCount],
+        otherlightDirections = new Vector4[maxOtherLightCount],
+        otherLightSpotAngles = new Vector4[maxOtherLightCount];
     
 
     //shadow
@@ -89,27 +92,27 @@ public class Lighting
             switch (visibleLight.lightType)
             {
                 case LightType.Directional:
-                    if (i < maxDirLightCount)
+                    if (dirLightCount < maxDirLightCount)
                     {
                         SetupDirectionalLight(dirLightCount++,i,ref visibleLight);
                     }
                     break;
                 case LightType.Point:
-                    if (i < maxOtherLightCount)
+                    if (otherLightCount < maxOtherLightCount)
                     {
                         SetupPointLight(otherLightCount++,ref visibleLight);
 
                     }
                     break;
+                case LightType.Spot:
+                    if (otherLightCount < maxOtherLightCount)
+                    {
+                        SetupSpotLight(otherLightCount++, ref visibleLight);
+                    }
+                    break;
                 
 
             }
-            
-            
-         
-           
-            
-            
             
         }
 
@@ -130,9 +133,11 @@ public class Lighting
         {
             buffer.SetGlobalVectorArray(otherLightColorsId,otherLightColors);
             buffer.SetGlobalVectorArray(otherLightPositionsId, otherLightPositions);
+            buffer.SetGlobalVectorArray(otherlightDirectionsId,otherlightDirections);
+            buffer.SetGlobalVectorArray(otherLightSpotAnglesId, otherLightSpotAngles);
         }
         
-     
+        
         
         
     }
@@ -159,11 +164,32 @@ public class Lighting
          Vector4 position = visibleLight.localToWorldMatrix.GetColumn(3);
          position.w = 1f/Mathf.Max(visibleLight.range*visibleLight.range, 0.001f);
          otherLightPositions[index] = position;
+         
+         //默认值填充
+         otherLightSpotAngles[index] = new Vector4(0f, 1f);
      }
 
 
 
-
+     void SetupSpotLight(int index, ref VisibleLight visibleLight)
+     {
+         
+   
+         otherLightColors[index] = visibleLight.finalColor;
+         Vector4 position = visibleLight.localToWorldMatrix.GetColumn(3);
+         position.w = 1f/Mathf.Max(visibleLight.range*visibleLight.range, 0.001f);
+         otherLightPositions[index] = position;
+         
+         otherlightDirections[index] = -visibleLight.localToWorldMatrix.GetColumn(2);
+         
+         Light light = visibleLight.light;
+         float innerCos = Mathf.Cos(Mathf.Deg2Rad * 0.5f * light.innerSpotAngle);
+         float outerCos = Mathf.Cos(Mathf.Deg2Rad * 0.5f * visibleLight.spotAngle);
+         float angleRangeInv = 1f / Mathf.Max(innerCos - outerCos, 0.001f);
+         otherLightSpotAngles[index] = new Vector4(
+             angleRangeInv, -outerCos * angleRangeInv
+         );
+     }
 
 
 
