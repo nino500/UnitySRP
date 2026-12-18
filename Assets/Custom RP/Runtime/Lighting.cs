@@ -24,9 +24,9 @@ public class Lighting
     static int dirLightDirectionsId = Shader.PropertyToID("_DirectionalLightDirections");
     static int dirLightCountId = Shader.PropertyToID("_DirectionalLightCount");
 
-    static int otherLightColorsId = Shader.PropertyToID("_DirectionalLightColors");
-    static int otherLightPositionsId = Shader.PropertyToID("_DirectionalLightDirections");
-    static int otherLightCountId = Shader.PropertyToID("_DirectionalLightCount");
+    static int otherLightColorsId = Shader.PropertyToID("_OtherLightColors");
+    static int otherLightPositionsId = Shader.PropertyToID("_OtherLightPositions");
+    static int otherLightCountId = Shader.PropertyToID("_OtherLightCount");
 
     
     
@@ -95,9 +95,9 @@ public class Lighting
                     }
                     break;
                 case LightType.Point:
-                    if (i < maxDirLightCount)
+                    if (i < maxOtherLightCount)
                     {
-                        SetupPointLight(dirLightCount++,ref visibleLight);
+                        SetupPointLight(otherLightCount++,ref visibleLight);
 
                     }
                     break;
@@ -153,9 +153,12 @@ public class Lighting
 
      void SetupPointLight(int index, ref VisibleLight visibleLight)
      {
-         otherLightColors[index] = visibleLight.finalColor;
-         otherLightPositions[index] = -visibleLight.localToWorldMatrix.GetColumn(3);
          
+         
+         otherLightColors[index] = visibleLight.finalColor;
+         Vector4 position = visibleLight.localToWorldMatrix.GetColumn(3);
+         position.w = 1f/Mathf.Max(visibleLight.range*visibleLight.range, 0.001f);
+         otherLightPositions[index] = position;
      }
 
 

@@ -30,6 +30,11 @@ struct Light
 };
 
 
+float Sqar(float v)
+{
+    return v*v;
+}
+
 //getter
 int GetDirectionalLightCount()
 {
@@ -71,6 +76,21 @@ Light GetDirectionalLight(int index,Surface surfaceWS,ShadowData shadowData)
     light.attenuation = GetDirectionalShadowAttenuation(dirShadowData,shadowData,surfaceWS);
     return light;
 }
+
+Light GetOtherLight(int index, Surface surfaceWS,ShadowData shadowData)
+{
+    Light light;
+    light.color = _OtherLightColors[index].rgb;
+    float3 rays = _OtherLightPositions[index].xyz - surfaceWS.positionWS;
+    light.direction = normalize(rays);
+    
+    float distanceSqar = dot(rays,rays);
+    float rangeAttenuation  =  Sqar(saturate(1.0-Sqar(distanceSqar*_OtherLightPositions[index].w)));
+    
+    light.attenuation = rangeAttenuation/distanceSqar;
+    return light;
+}
+
 
 
 

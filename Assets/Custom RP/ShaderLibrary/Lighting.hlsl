@@ -8,7 +8,6 @@
 
 
 
-
 //the final energy received by surface
 float3 GetIncomingLight(Surface surface,Light light)
 {
@@ -36,8 +35,16 @@ float3 GetLighting(Surface surfaceWS,BRDF brdf,GI gi)
     //per light source compute
     for (int i =0;i<GetDirectionalLightCount();i++)
     {
-        color += GetLighting(surfaceWS,brdf,GetDirectionalLight(i,surfaceWS,shadowData));
+        Light directionalLight = GetDirectionalLight(i,surfaceWS,shadowData);
+        color += GetLighting(surfaceWS,brdf,directionalLight);
     }
+    
+    for (int j =0;j< GetOtherLightCount();j++)
+    {
+        Light otherLight = GetOtherLight(j,surfaceWS,shadowData);
+        color += GetLighting(surfaceWS,brdf,otherLight);
+    }
+    
     
     
     return color;
