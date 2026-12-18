@@ -67,10 +67,17 @@ struct Varyings
     float4 positionCS: SV_POSITION;
     float3 positionWS:VAR_POSITION;
     float2 uv:VAR_TEXCOORD;
+    
+    #if defined(_DETAIL_MAP)
     float2 detailUV :VAR_DETAIL_UV;
+    #endif
     
     float3 normalWS:VAR_NORMAL;
+    
+    #if defined(_NORMAL_MAP)
     float4 tangentWS:VAR_TANGENT;
+    #endif
+    
     
     GI_VARYINGS_DATA
     UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -93,13 +100,19 @@ Varyings LitPassVertex(Attributes input){
     output.positionCS = positionCS;
     
     output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+    
+    #if defined(_NORMAL_MAP)
     output.tangentWS = float4(TransformObjectToWorldDir(input.tangentOS.xyz),input.tangentOS.w);
+    #endif
     
     
     
     
     output.uv = TransformBaseUV(input.uv);
+    
+    #if defined(_DETAIL_MAP)
     output.detailUV = TransformDetailUV(input.uv);
+    #endif
     
     return output;
 }
@@ -126,17 +139,34 @@ half4 LitPassFragment(Varyings input):SV_TARGET{
     ClipLOD(unity_LODFade.x,input.positionCS.xy);
     
     
-    float4 base =  GetBaseColor(input.uv,input.detailUV);
+    
+
+    InputConfig config = GetInputConfig(input.uv);
+    #if defined(_MASK_MAP)
+    config.useMask = true;
+    #endif
+    
+    #if defined(_DETAIL_MAP)
+    config.detailUV = input.detailUV;
+    config.useDetail = true;
+    #endif
+    
+    
+    float4 base =  GetBaseColor(config);
     
     Surface surface;
     
-    float3 T = normalize(input.tangentWS.xyz);
+    
     float3 N = normalize(input.normalWS);
-    
-    
-    float3 surfaceNormal = NormalTangentToWorld(float4(T,input.tangentWS.w),normalize(GetNormalTS(input.uv,input.detailUV)),N);
-    surface.normal = normalize(surfaceNormal);
     surface.modelNormal = normalize(input.normalWS);
+
+    #if defined(_NORMAL_MAP)
+    float3 T = normalize(input.tangentWS.xyz);
+    float3 surfaceNormal = NormalTangentToWorld(float4(T,input.tangentWS.w),normalize(GetNormalTS(config)),N);
+    surface.normal = normalize(surfaceNormal);
+    #else
+    surface.normal = surface.modelNormal;
+    #endif
     
     surface.viewDirection = normalize(_WorldSpaceCameraPos - input.positionWS);
     surface.positionWS = input.positionWS;
@@ -147,10 +177,10 @@ half4 LitPassFragment(Varyings input):SV_TARGET{
     
     surface.color = base.rgb;
     surface.alpha = base.a;
-    surface.metallic = GetMetallic(input.uv);
-    surface.smoothness = GetSmoothness(input.uv,input.detailUV);
-    surface.fresnelStrength = GetFresnelStrength(input.uv);
-    surface.occlustion = GetOcclusion(input.uv);
+    surface.metallic = GetMetallic(config);
+    surface.smoothness = GetSmoothness(config);
+    surface.fresnelStrength = GetFresnelStrength(config);
+    surface.occlustion = GetOcclusion(config);
     
     surface.dither = InterleavedGradientNoise(input.positionCS.xy,0);
     
@@ -164,10 +194,10 @@ half4 LitPassFragment(Varyings input):SV_TARGET{
     //output : final color
     GI gi = GetGI(GI_FRAGMENT_DATA(input),surface,brdf);
     float3 color = GetLighting(surface,brdf,gi);
-    color += GetEmission(input.uv);
+    color += GetEmission(config);
     
     #ifdef _CLIPPING
-    clip(surface.alpha-GetCutoff(input.uv));
+    clip(surface.alpha-GetCutoff(config));
     #endif
     
 

@@ -44,6 +44,26 @@ UNITY_INSTANCING_BUFFER_START(UnityPerMaterial)
 
 UNITY_INSTANCING_BUFFER_END(UnityPerMaterial)
 
+
+struct InputConfig
+{
+    float2 baseUV;
+    float2 detailUV;
+    bool useMask;
+    bool useDetail;
+};
+
+InputConfig GetInputConfig(float2 baseUV,float2 detailUV = 0.0)
+{
+    InputConfig config;
+    config.baseUV = baseUV;
+    config.detailUV = detailUV;
+    config.useMask = false;
+    config.useDetail = false;
+    return config;
+    
+}
+
 float2 TransformBaseUV(float2 baseUV)
 {
     float4 uvST = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial,_BaseMap_ST);
@@ -57,72 +77,94 @@ float2 TransformDetailUV(float2 detailUV)
     return detailUV*detailST.xy + detailST.zw;
 }
 
-float4 GetDetail(float2 detailUV)
+
+
+float4 GetDetail(InputConfig c)
 {
-    float4 map = SAMPLE_TEXTURE2D(_DetailMap,sampler_DetailMap,detailUV);
-    return map*2.0-1.0;
+    if (c.useDetail)
+    {
+        float4 map = SAMPLE_TEXTURE2D(_DetailMap,sampler_DetailMap,c.detailUV);
+        return map*2.0-1.0;   
+    }
+    
+    return 0.0;
+    
 }
 
 
-float4 GetMask(float2 baseUV)
+
+float4 GetMask(InputConfig c)
 {
-    return SAMPLE_TEXTURE2D(_MaskMap,sampler_BaseMap,baseUV);
+    if (c.useMask)
+    {
+        return SAMPLE_TEXTURE2D(_MaskMap,sampler_BaseMap,c.baseUV);
+    }
+    return 1.0;
 }
 
 
-float4 GetBaseColor(float2 baseUV,float2 detailUV = 0.0) //默认值，兼容其它不适用detailUV的pass
+float4 GetBaseColor(InputConfig c) //默认值，兼容其它不适用c.detailUV的pass
 {
-    float4 basemap = SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,baseUV);
+    float4 basemap = SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,c.baseUV);
     float4 color = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial,_BaseColor);
     
-    //给一个detail强度控制
-    float detail = GetDetail(detailUV).r * UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial,_DetailAlbedo);
-    float mask = GetMask(baseUV).b; //使用上之前的MaskMap MODS 的 D对应的b通道应用遮罩。
+    if (c.useDetail)
+    {
+        //给一个detail强度控制
+        float detail = GetDetail(c).r * UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial,_DetailAlbedo);
+        float mask = GetMask(c).b; //使用上之前的MaskMap MODS 的 D对应的b通道应用遮罩。
     
-    //利用detail的灰度分布，插值map，让map在亮的地方接近1，暗的地方接近0
-    basemap.rgb = lerp(sqrt(basemap.rgb), detail< 0?0.0:1.0,abs(detail)*mask);    
+        //利用detail的灰度分布，插值map，让map在亮的地方接近1，暗的地方接近0
+        basemap.rgb = lerp(sqrt(basemap.rgb), detail< 0?0.0:1.0,abs(detail)*mask);    
     
-    //让lerp过渡更符合人眼，将map近似转换到感知空间再去做线性插值。之后再转换回线性空间参与光照计算。
-    basemap.rgb *= basemap.rgb;     
+        //让lerp过渡更符合人眼，将map近似转换到感知空间再去做线性插值。之后再转换回线性空间参与光照计算。
+        basemap.rgb *= basemap.rgb;     
+    
+    }
     
     return basemap*color;
     
 }
 
-float3 GetEmission(float2 baseUV)
+float3 GetEmission(InputConfig c)
 {
-    float4 emissionMap = SAMPLE_TEXTURE2D(_EmissionMap,sampler_BaseMap,baseUV);
+    float4 emissionMap = SAMPLE_TEXTURE2D(_EmissionMap,sampler_BaseMap,c.baseUV);
      float4 emissionColor = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial,_EmissionColor);
     return emissionColor.rgb*emissionMap.rgb;
 }
 
 
-float GetMetallic(float2 baseUV)
+float GetMetallic(InputConfig c)
 {
     float metallic =  UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial,_Metallic);
     
-    metallic *= GetMask(baseUV).r;
+    metallic *= GetMask(c).r;
     return metallic;
     
 }
 
-float GetSmoothness(float2 baseUV,float2 detailUV = 0.0)
+float GetSmoothness(InputConfig c)
 {
     float smoothness =  UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial,_Smoothness);
-    smoothness *= GetMask(baseUV).a;
+    smoothness *= GetMask(c).a;
     
-    float mask =  GetMask(baseUV).b;
-    float detail = GetDetail(detailUV).b*UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial,_DetailSmoothness);
-    smoothness = lerp(smoothness, detail < 0?0.0:1.0,abs(detail)*mask);
+    float mask =  GetMask(c).b;
+    
+    if (c.useDetail)
+    {
+        float detail = GetDetail(c).b*UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial,_DetailSmoothness);
+        smoothness = lerp(smoothness, detail < 0?0.0:1.0,abs(detail)*mask);
+    }
+
     
     return smoothness;
 }
 
-float GetOcclusion(float2 baseUV)
+float GetOcclusion(InputConfig c)
 {
     float occlusionStrength = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial,_OcclusionStrength);
     
-    return lerp(1.0,GetMask(baseUV).g,occlusionStrength);
+    return lerp(1.0,GetMask(c).g,occlusionStrength);
 }
 
 
@@ -131,30 +173,33 @@ float GetOcclusion(float2 baseUV)
 
 
 
-float GetCutoff(float2 baseUV)
+float GetCutoff(InputConfig c)
 {
     return UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial,_Cutoff);
 }
 
 
-float GetFresnelStrength(float2 baseUV)
+float GetFresnelStrength(InputConfig c)
 {
     return UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial,_FresnelStrength);
 }
 
 
-float3 GetNormalTS(float2 baseUV,float2 detailUV)
+float3 GetNormalTS(InputConfig c)
 {
-    float4 normalMap = SAMPLE_TEXTURE2D(_NormalMap,sampler_BaseMap,baseUV);
+    float4 normalMap = SAMPLE_TEXTURE2D(_NormalMap,sampler_BaseMap,c.baseUV);
     float scale = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial,_NormalScale);
     float3 normalTS = DecodeNormal(normalMap,scale);
 
+    if (c.useDetail)
+    {
+        float4 detailNormalMap = SAMPLE_TEXTURE2D(_DetailNormalMap,sampler_BaseMap,c.detailUV);
+        float detailNormalScale = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial,_DetailNormalScale);
+        float3 detail = DecodeNormal(detailNormalMap,detailNormalScale);
     
-    float4 detailNormalMap = SAMPLE_TEXTURE2D(_DetailNormalMap,sampler_BaseMap,detailUV);
-    float detailNormalScale = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial,_DetailNormalScale);
-    float3 detail = DecodeNormal(detailNormalMap,detailNormalScale);
-    
-    normalTS = BlendNormalRNM(normalTS,detail);
+        normalTS = BlendNormalRNM(normalTS,detail);
+    }
+
     
     return normalTS;
 }

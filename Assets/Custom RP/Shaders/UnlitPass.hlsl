@@ -44,12 +44,12 @@ half4 UnlitPassFragment(Varyings input):SV_TARGET{
     //use the same macro as before to make the instanceID available
     UNITY_SETUP_INSTANCE_ID(input);
     
-    
-    float4 base =  GetBaseColor(input.uv);
+    InputConfig config = GetInputConfig(input.uv);
+    float4 base =  GetBaseColor(config);
 
     
     #ifdef _CLIPPING
-    clip(base.a-GetCutoff(input.uv));
+    clip(base.a-GetCutoff(config));
     #endif
     return base;
 

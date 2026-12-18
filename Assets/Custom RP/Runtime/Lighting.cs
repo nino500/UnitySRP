@@ -18,14 +18,27 @@ public class Lighting
     
     //light
     private const int maxDirLightCount = 4;
+    private const int maxOtherLightCount = 64;
     
     static int dirLightColorsId = Shader.PropertyToID("_DirectionalLightColors");
     static int dirLightDirectionsId = Shader.PropertyToID("_DirectionalLightDirections");
     static int dirLightCountId = Shader.PropertyToID("_DirectionalLightCount");
 
+    static int otherLightColorsId = Shader.PropertyToID("_DirectionalLightColors");
+    static int otherLightPositionsId = Shader.PropertyToID("_DirectionalLightDirections");
+    static int otherLightCountId = Shader.PropertyToID("_DirectionalLightCount");
+
+    
+    
     private static Vector4[]
         dirLightDirections = new Vector4[maxDirLightCount],
         dirLightColors = new Vector4[maxDirLightCount];
+    
+    
+    private static Vector4[]
+        otherLightColors = new Vector4[maxOtherLightCount],
+        otherLightPositions = new Vector4[maxOtherLightCount];
+    
 
     //shadow
     private Shadows shadows = new Shadows();
@@ -64,26 +77,62 @@ public class Lighting
     {
         NativeArray<VisibleLight> visibleLights = cullingResults.visibleLights;
 
-        int dirLightCount = 0;
+        //Directional Light
+        int dirLightCount = 0,otherLightCount = 0;
+        
+        
         for (int i = 0; i < visibleLights.Length; i++)
         {
             VisibleLight visibleLight = visibleLights[i];
 
-            if (visibleLight.lightType == LightType.Directional)
+
+            switch (visibleLight.lightType)
             {
-                SetupDirectionalLight(dirLightCount++,i,ref visibleLight);
-                if (dirLightCount >= maxDirLightCount)
-                {
+                case LightType.Directional:
+                    if (i < maxDirLightCount)
+                    {
+                        SetupDirectionalLight(dirLightCount++,i,ref visibleLight);
+                    }
                     break;
-                }
+                case LightType.Point:
+                    if (i < maxDirLightCount)
+                    {
+                        SetupPointLight(dirLightCount++,ref visibleLight);
+
+                    }
+                    break;
+                
+
             }
+            
+            
+         
            
+            
+            
+            
         }
-        buffer.SetGlobalInt(dirLightCountId, dirLightCount);
-        buffer.SetGlobalVectorArray(dirLightColorsId, dirLightColors);
-        buffer.SetGlobalVectorArray(dirLightDirectionsId, dirLightDirections);
-        buffer.SetGlobalVectorArray(dirLightShadowDataId, dirShadowData);
+
         
+        
+        
+        buffer.SetGlobalInt(dirLightCountId, dirLightCount);
+        if (dirLightCount > 0)
+        {
+            buffer.SetGlobalVectorArray(dirLightColorsId, dirLightColors);
+            buffer.SetGlobalVectorArray(dirLightDirectionsId, dirLightDirections);
+            buffer.SetGlobalVectorArray(dirLightShadowDataId, dirShadowData);
+
+        }
+        
+        buffer.SetGlobalInt(otherLightCountId, otherLightCount);
+        if (otherLightCount > 0)
+        {
+            buffer.SetGlobalVectorArray(otherLightColorsId,otherLightColors);
+            buffer.SetGlobalVectorArray(otherLightPositionsId, otherLightPositions);
+        }
+        
+     
         
         
     }
@@ -99,6 +148,14 @@ public class Lighting
          dirShadowData[index] = shadows.ReserveDirectionalShadows
              (visibleLight.light,visibleLightIndex);
  
+     }
+
+
+     void SetupPointLight(int index, ref VisibleLight visibleLight)
+     {
+         otherLightColors[index] = visibleLight.finalColor;
+         otherLightPositions[index] = -visibleLight.localToWorldMatrix.GetColumn(3);
+         
      }
 
 
