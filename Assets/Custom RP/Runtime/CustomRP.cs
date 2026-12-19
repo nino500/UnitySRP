@@ -9,17 +9,18 @@ public partial class CustomRP : RenderPipeline
 {
     private bool useDynamicBatching;
     private bool useGPUInstancing;
-
+    private bool useLightsPerObject;
     private ShadowSetting shadowSetting;
     
     
     
-    public CustomRP(bool useSRPBatcher,bool useDynamicBatching, bool useGPUInstancing,ShadowSetting shadows)
+    public CustomRP(bool useSRPBatcher,bool useDynamicBatching,
+        bool useLightsPerObject, bool useGPUInstancing,ShadowSetting shadows)
     {
         GraphicsSettings.useScriptableRenderPipelineBatching = useSRPBatcher;
         this.useDynamicBatching = useDynamicBatching;
         this.useGPUInstancing = useGPUInstancing;
-        
+        this.useLightsPerObject = useLightsPerObject;
         
         //save the shadow setting
         this.shadowSetting = shadows;
@@ -52,7 +53,7 @@ public partial class CustomRP : RenderPipeline
         //execute renderer's code for every camera 
         for (int i = 0; i < cameras.Count; i++)
         {
-            renderer.Render(context, cameras[i],useDynamicBatching, useGPUInstancing,shadowSetting);
+            renderer.Render(context, cameras[i],useDynamicBatching, useGPUInstancing,useLightsPerObject,shadowSetting);
         }
         
     }

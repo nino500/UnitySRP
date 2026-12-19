@@ -9,12 +9,12 @@ public class CustomRPAsset : RenderPipelineAsset
   [SerializeField]  bool useSRPBatcher = true;
   [SerializeField] bool useDynamicBatching;
   [SerializeField]  bool useGPUInstancing = true;
-
+  [SerializeField]   bool useLightsPerObject = false;
   [SerializeField]  ShadowSetting shadows = default;
   
   protected override RenderPipeline CreatePipeline()
   {
-    return new CustomRP(useSRPBatcher, useDynamicBatching, useGPUInstancing,shadows);
+    return new CustomRP(useSRPBatcher, useDynamicBatching,useLightsPerObject, useGPUInstancing,shadows);
   }
   
   

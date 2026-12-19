@@ -32,7 +32,9 @@ public partial class CameraRenderer
     Lighting lighting = new Lighting();
         
     //the main method 
-    public void Render(ScriptableRenderContext context, Camera camera,bool useDynamicBatching,bool useGPUInstancing,ShadowSetting shadowSetting)
+    public void Render(ScriptableRenderContext context, Camera camera,
+        bool useDynamicBatching,bool useGPUInstancing,bool useLightsPerObject,
+        ShadowSetting shadowSetting)
     {
         this.context = context;
         this.camera = camera;
@@ -59,7 +61,7 @@ public partial class CameraRenderer
         
         Setup();
         //write commands to context
-            DrawVisibleGeometry(useDynamicBatching,useGPUInstancing);
+            DrawVisibleGeometry(useDynamicBatching,useGPUInstancing,useLightsPerObject);
             DrawGizmos();
         
         //cleanup release resource
@@ -108,9 +110,16 @@ public partial class CameraRenderer
     
 
     //draw commands collection
-    void DrawVisibleGeometry(bool useDynamicBatching,bool useGPUInstancing)
+    void DrawVisibleGeometry(bool useDynamicBatching,bool useGPUInstancing,
+        bool useLightsPerObject)
     {
         //write draw commands into context via a dedicate method
+
+        PerObjectData lightsPerObjectFlags =
+            useLightsPerObject ? PerObjectData.LightData | PerObjectData.LightIndices 
+                : PerObjectData.None;
+        
+        
         
             //set critera field to choose a specific draw order 
             
@@ -125,7 +134,8 @@ public partial class CameraRenderer
             perObjectData = PerObjectData.ReflectionProbes|PerObjectData.Lightmaps|PerObjectData.LightProbe|
                             PerObjectData.LightProbeProxyVolume|
                             PerObjectData.ShadowMask|
-                            PerObjectData.OcclusionProbe
+                            PerObjectData.OcclusionProbe|
+                            lightsPerObjectFlags
         };
         
         //set the second shader pass in this DrawSetting
