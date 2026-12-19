@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 
 
-public class CustomRP : RenderPipeline
+public partial class CustomRP : RenderPipeline
 {
     private bool useDynamicBatching;
     private bool useGPUInstancing;
@@ -28,7 +28,9 @@ public class CustomRP : RenderPipeline
         
         //turn on the Linear Intensity  which will be performed on visibleLight.finalColor
         GraphicsSettings.lightsUseLinearIntensity = true;
-
+        
+        InitializeForEditor();
+        
     }
     
     
