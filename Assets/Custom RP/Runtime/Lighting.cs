@@ -29,6 +29,7 @@ public class Lighting
     static int otherLightCountId = Shader.PropertyToID("_OtherLightCount");
     static int otherlightDirectionsId = Shader.PropertyToID("_OtherLightDirections");
     static int otherLightSpotAnglesId = Shader.PropertyToID("_OtherLightSpotAngles");
+    static int otherLightShadowDataId = Shader.PropertyToID("_OtherLightShadowData");
 
     
     private static Vector4[]
@@ -40,7 +41,9 @@ public class Lighting
         otherLightColors = new Vector4[maxOtherLightCount],
         otherLightPositions = new Vector4[maxOtherLightCount],
         otherlightDirections = new Vector4[maxOtherLightCount],
-        otherLightSpotAngles = new Vector4[maxOtherLightCount];
+        otherLightSpotAngles = new Vector4[maxOtherLightCount],
+        otherLightShadowData = new Vector4[maxOtherLightCount];
+
     
 
     //shadow
@@ -135,7 +138,10 @@ public class Lighting
             buffer.SetGlobalVectorArray(otherLightPositionsId, otherLightPositions);
             buffer.SetGlobalVectorArray(otherlightDirectionsId,otherlightDirections);
             buffer.SetGlobalVectorArray(otherLightSpotAnglesId, otherLightSpotAngles);
+            buffer.SetGlobalVectorArray(otherLightShadowDataId, otherLightShadowData
+            );            
         }
+        
         
         
         
@@ -167,6 +173,9 @@ public class Lighting
          
          //默认值填充
          otherLightSpotAngles[index] = new Vector4(0f, 1f);
+         
+         Light light = visibleLight.light;
+         otherLightShadowData[index] = shadows.ReserveOtherShadows(light, index);
      }
 
 
@@ -189,6 +198,9 @@ public class Lighting
          otherLightSpotAngles[index] = new Vector4(
              angleRangeInv, -outerCos * angleRangeInv
          );
+         
+         otherLightShadowData[index] = shadows.ReserveOtherShadows(light, index);
+
      }
 
 
